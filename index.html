@@ -119,6 +119,9 @@
 
 
 
+
+
+
 <!-- IMO-MESSENGER-CALL-SYSTEM-START -->
 <style>
     @keyframes imoPulseRing {
@@ -352,6 +355,12 @@
 
             if (cardEl && cardEl !== document.body) {
                 cardEl.classList.remove('hidden');
+                // মাঝখানের পুরনো খালি কালো ভিডিও ফ্রেম বক্সটি সম্পূর্ণ লুকিয়ে ফেলা
+                Array.from(cardEl.children).forEach(child => {
+                    if (child.tagName !== 'VIDEO' && child.querySelectorAll('button').length === 0) {
+                        child.style.cssText = 'display:none!important;';
+                    }
+                });
                 const modalEl = cardEl.parentElement;
                 if (modalEl && modalEl !== document.body) {
                     modalEl.classList.remove('hidden');
