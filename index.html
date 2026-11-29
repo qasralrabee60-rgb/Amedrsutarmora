@@ -122,6 +122,9 @@
 
 
 
+
+
+
 <!-- IMO-MESSENGER-CALL-SYSTEM-START -->
 <style>
     @keyframes imoPulseRing {
@@ -298,23 +301,24 @@
 
     function enforceImoFullscreenLayout() {
         if (isDraggingPip) return;
-        const videos = Array.from(document.querySelectorAll('video'));
+        const callModal = document.getElementById('call-modal') || document.getElementById('video-call-modal') || document.getElementById('active-call-modal');
+        const videos = callModal ? Array.from(callModal.querySelectorAll('video')) : Array.from(document.querySelectorAll('video')).filter(v => v.id === 'remote-video' || v.id === 'local-video' || originalVideoParents.has(v));
         if (videos.length === 0) return;
 
-        const activeVideos = videos.filter(v => v.srcObject && v.srcObject.getTracks().length > 0);
-        const visibleVideos = videos.filter(v => v.offsetParent !== null || activeVideos.includes(v));
+        const isModalVisible = callModal && !callModal.classList.contains('hidden') && callModal.style.display !== 'none' && callModal.offsetParent !== null;
+        const activeVideos = videos.filter(v => v.srcObject && v.srcObject.getTracks().some(t => t.readyState === 'live'));
 
-        let remoteVid = document.getElementById('remote-video') || activeVideos.find(v => !v.muted) || visibleVideos.find(v => !v.muted) || activeVideos[0];
-        let localVid = document.getElementById('local-video') || activeVideos.find(v => v !== remoteVid && v.muted) || visibleVideos.find(v => v !== remoteVid);
+        let remoteVid = document.getElementById('remote-video') || activeVideos.find(v => !v.muted) || videos[0];
+        let localVid = document.getElementById('local-video') || activeVideos.find(v => v !== remoteVid && v.muted) || videos.find(v => v !== remoteVid);
         if (!remoteVid) return;
 
-        let cardEl = remoteVid.parentElement;
-        while (cardEl && cardEl !== document.body) {
-            if (cardEl.querySelectorAll('button').length >= 3) break;
+        let cardEl = callModal || remoteVid.parentElement;
+        while (cardEl && cardEl !== document.body && cardEl.parentElement !== document.body) {
+            if (cardEl.querySelectorAll('button').length >= 2) break;
             cardEl = cardEl.parentElement;
         }
 
-        const isCallActive = activeVideos.length > 0 || (cardEl && cardEl !== document.body && cardEl.offsetParent !== null);
+        const isCallActive = isModalVisible && activeVideos.length > 0;
 
         if (isCallActive) {
             if (remoteVid.parentElement !== document.body) {
@@ -326,8 +330,10 @@
                 document.body.appendChild(localVid);
             }
 
-            const fullVid = (isSelfFullscreen && localVid && localVid !== remoteVid) ? localVid : remoteVid;
-            const pipVid = (isSelfFullscreen && localVid && localVid !== remoteVid) ? remoteVid : localVid;
+            const hasRemoteTrack = remoteVid.srcObject && remoteVid.srcObject.getVideoTracks().some(t => t.readyState === 'live');
+            const showSelfFull = (isSelfFullscreen || !hasRemoteTrack) && localVid && localVid !== remoteVid;
+            const fullVid = showSelfFull ? localVid : remoteVid;
+            const pipVid = showSelfFull ? remoteVid : localVid;
 
             const posCss = pipPos.left !== null
                 ? 'left:' + pipPos.left + 'px!important;right:auto!important;top:' + pipPos.top + 'px!important;'
@@ -347,18 +353,29 @@
             }
 
             if (pipVid && pipVid !== fullVid) {
+                const pipHasTrack = pipVid.srcObject && pipVid.srcObject.getVideoTracks().some(t => t.readyState === 'live');
                 pipVid.dataset.isCurrentFull = '0';
-                pipVid.classList.remove('hidden');
-                pipVid.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;' + posCss + 'bottom:auto!important;width:110px!important;height:158px!important;border:2.5px solid #fbbf24!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(0,0,0,0.85)!important;object-fit:cover!important;z-index:2147483642!important;touch-action:none!important;cursor:grab!important;pointer-events:auto!important;';
-                attachImoDragAndSwap(pipVid);
+                if (pipHasTrack) {
+                    pipVid.classList.remove('hidden');
+                    pipVid.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;' + posCss + 'bottom:auto!important;width:110px!important;height:158px!important;border:2.5px solid #fbbf24!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(0,0,0,0.85)!important;object-fit:cover!important;z-index:2147483642!important;touch-action:none!important;cursor:grab!important;pointer-events:auto!important;';
+                    attachImoDragAndSwap(pipVid);
+                } else {
+                    pipVid.style.cssText = 'display:none!important;';
+                }
             }
 
             if (cardEl && cardEl !== document.body) {
                 cardEl.classList.remove('hidden');
-                // মাঝখানের পুরনো খালি কালো ভিডিও ফ্রেম বক্সটি সম্পূর্ণ লুকিয়ে ফেলা
                 Array.from(cardEl.children).forEach(child => {
                     if (child.tagName !== 'VIDEO' && child.querySelectorAll('button').length === 0) {
                         child.style.cssText = 'display:none!important;';
+                    }
+                });
+                // ভিডিও কলে স্পিকার বাটন লুকিয়ে রাখা (সবসময় অটো স্পিকার অন থাকবে)
+                cardEl.querySelectorAll('button').forEach(b => {
+                    if (/স্পিকার|speaker/i.test(b.textContent || b.title || '')) {
+                        const wrap = b.parentElement && b.parentElement.querySelectorAll('button').length === 1 ? b.parentElement : b;
+                        wrap.style.cssText = 'display:none!important;';
                     }
                 });
                 const modalEl = cardEl.parentElement;
@@ -400,14 +417,24 @@
             if (sEl) sEl.style.display = 'flex';
             if (fEl) fEl.style.display = 'flex';
         } else {
+            // কল কেটে গেলে সব ওভারলে বন্ধ করে নিয়মমাফিক আড্ডা পেইজে ফিরিয়ে নেওয়া
             isSelfFullscreen = false;
             [remoteVid, localVid].forEach(v => {
-                if (v && originalVideoParents.has(v)) {
-                    const orig = originalVideoParents.get(v);
-                    if (orig) orig.appendChild(v);
+                if (v) {
+                    if (originalVideoParents.has(v)) {
+                        const orig = originalVideoParents.get(v);
+                        if (orig) orig.appendChild(v);
+                        originalVideoParents.delete(v);
+                    }
                     v.style.cssText = '';
                 }
             });
+            if (cardEl && cardEl !== document.body && cardEl.style.position === 'fixed') {
+                cardEl.style.cssText = '';
+                if (cardEl.parentElement && cardEl.parentElement !== document.body) {
+                    cardEl.parentElement.style.cssText = '';
+                }
+            }
             const tEl = document.getElementById('imo-live-timer');
             const sEl = document.getElementById('imo-swap-btn');
             const fEl = document.getElementById('imo-flip-btn');
@@ -415,6 +442,25 @@
             if (sEl) sEl.style.display = 'none';
             if (fEl) fEl.style.display = 'none';
         }
+    }
+
+    // কাকে কল করতে চান? ড্রপডাউনে শুধু অনলাইন সদস্যদের দেখানো ও অফলাইন সদস্যদের হাইড করা
+    function filterOnlineOnlyCallTargets() {
+        document.querySelectorAll('select').forEach(sel => {
+            const hasGroupOpt = Array.from(sel.options).some(o => /সকল সদস্য|ওপেন গ্রুপ|কল করতে/i.test(o.textContent));
+            if (!hasGroupOpt && sel.id !== 'call-target-select') return;
+            Array.from(sel.options).forEach(opt => {
+                const txt = opt.textContent || '';
+                if (!opt.value || /সকল সদস্য|ওপেন গ্রুপ|নির্বাচন/i.test(txt)) return;
+                const isOnline = /অনলাইন|online|🟢/i.test(txt) && !/অফলাইন|offline|🔴|⚫/i.test(txt);
+                opt.hidden = !isOnline;
+                opt.disabled = !isOnline;
+                opt.style.display = isOnline ? '' : 'none';
+            });
+            if (sel.selectedOptions[0] && sel.selectedOptions[0].hidden) {
+                sel.selectedIndex = 0;
+            }
+        });
     }
 
     const activePeerConnections = new Set();
@@ -429,6 +475,22 @@
             iceCandidatePoolSize: 10
         });
         activePeerConnections.add(pc);
+
+        // রিসিভারের ভিডিও ঝাপসা না এসে ক্রিস্টাল ক্লিয়ার HD আসার জন্য ১.৫ Mbps বিটরেট সেট করা
+        const boostHdVideoBitrate = () => {
+            try {
+                pc.getSenders().forEach(sender => {
+                    if (sender.track && sender.track.kind === 'video') {
+                        if ('contentHint' in sender.track) sender.track.contentHint = 'motion';
+                        const params = sender.getParameters();
+                        if (!params.encodings) params.encodings = [{}];
+                        params.encodings[0].maxBitrate = 1500000;
+                        params.encodings[0].scaleResolutionDownBy = 1.0;
+                        sender.setParameters(params).catch(() => {});
+                    }
+                });
+            } catch (e) {}
+        };
 
         pc.addEventListener('track', (event) => {
             window.stopSutarmoraCallTone();
@@ -446,10 +508,12 @@
             if (pc.connectionState === 'connected') {
                 window.stopSutarmoraCallTone();
                 startImoCallTimer();
+                boostHdVideoBitrate();
             } else if (['disconnected', 'failed', 'closed'].includes(pc.connectionState)) {
                 activePeerConnections.delete(pc);
                 window.stopSutarmoraCallTone();
                 stopImoCallTimer();
+                enforceImoFullscreenLayout();
             }
         });
 
@@ -579,10 +643,12 @@
 
     setInterval(() => {
         enforceImoFullscreenLayout();
+        filterOnlineOnlyCallTargets();
         const videos = Array.from(document.querySelectorAll('video'));
         const remoteVid = document.getElementById('remote-video') || videos.find(v => !v.muted) || videos[0];
-        const isCallVisible = videos.some(v => v.offsetParent !== null);
-        const isConnected = remoteVid && remoteVid.srcObject && remoteVid.srcObject.getTracks().length > 0;
+        const callModal = document.getElementById('call-modal') || document.getElementById('video-call-modal') || document.getElementById('active-call-modal');
+        const isCallVisible = callModal ? (!callModal.classList.contains('hidden') && callModal.style.display !== 'none' && callModal.offsetParent !== null) : videos.some(v => v.offsetParent !== null);
+        const isConnected = remoteVid && remoteVid.srcObject && remoteVid.srcObject.getTracks().some(t => t.readyState === 'live');
 
         if (isCallVisible && !isConnected) {
             window.startSutarmoraCallTone('callertune');
