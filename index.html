@@ -128,6 +128,9 @@
 
 
 
+
+
+
 <!-- IMO-MESSENGER-CALL-SYSTEM-START -->
 <style>
     @keyframes imoPulseRing {
@@ -304,91 +307,15 @@
 
     function enforceImoFullscreenLayout() {
         if (isDraggingPip) return;
-        const callModal = document.getElementById('call-modal') || document.getElementById('video-call-modal') || document.getElementById('active-call-modal');
-        const videos = callModal ? Array.from(callModal.querySelectorAll('video')) : Array.from(document.querySelectorAll('video')).filter(v => v.id === 'remote-video' || v.id === 'local-video' || originalVideoParents.has(v));
-        if (videos.length === 0) return;
+        const allVideos = Array.from(document.querySelectorAll('video'));
+        const activeVideos = allVideos.filter(v =>
+            v.srcObject &&
+            typeof v.srcObject.getTracks === 'function' &&
+            v.srcObject.getTracks().some(t => t.readyState === 'live') &&
+            v.id !== 'demoLocalCam'
+        );
 
-        const isModalVisible = callModal && !callModal.classList.contains('hidden') && callModal.style.display !== 'none' && callModal.offsetParent !== null;
-        const activeVideos = videos.filter(v => v.srcObject && v.srcObject.getTracks().some(t => t.readyState === 'live'));
-
-        let remoteVid = document.getElementById('remote-video') || activeVideos.find(v => !v.muted) || videos[0];
-        let localVid = document.getElementById('local-video') || activeVideos.find(v => v !== remoteVid && v.muted) || videos.find(v => v !== remoteVid);
-        if (!remoteVid) return;
-
-        let cardEl = callModal || remoteVid.parentElement;
-        while (cardEl && cardEl !== document.body && cardEl.parentElement !== document.body) {
-            if (cardEl.querySelectorAll('button').length >= 2) break;
-            cardEl = cardEl.parentElement;
-        }
-
-        const isCallActive = isModalVisible && activeVideos.length > 0;
-
-        if (isCallActive) {
-            if (remoteVid.parentElement !== document.body) {
-                originalVideoParents.set(remoteVid, remoteVid.parentElement);
-                document.body.appendChild(remoteVid);
-            }
-            if (localVid && localVid !== remoteVid && localVid.parentElement !== document.body) {
-                originalVideoParents.set(localVid, localVid.parentElement);
-                document.body.appendChild(localVid);
-            }
-
-            const hasRemoteTrack = remoteVid.srcObject && remoteVid.srcObject.getVideoTracks().some(t => t.readyState === 'live');
-            const showSelfFull = (isSelfFullscreen || !hasRemoteTrack) && localVid && localVid !== remoteVid;
-            const fullVid = showSelfFull ? localVid : remoteVid;
-            const pipVid = showSelfFull ? remoteVid : localVid;
-
-            const posCss = pipPos.left !== null
-                ? 'left:' + pipPos.left + 'px!important;right:auto!important;top:' + pipPos.top + 'px!important;'
-                : 'top:64px!important;right:16px!important;left:auto!important;';
-
-            fullVid.dataset.isCurrentFull = '1';
-            fullVid.classList.remove('hidden', 'blur', 'blur-sm', 'blur-md', 'blur-lg', 'blur-xl', 'opacity-50');
-            fullVid.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;-webkit-filter:none!important;position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:100vw!important;min-height:100dvh!important;max-width:none!important;max-height:none!important;object-fit:cover!important;z-index:2147483640!important;border-radius:0!important;border:none!important;margin:0!important;background:#022c22!important;pointer-events:auto!important;';
-            if (!fullVid.dataset.imoFullTap) {
-                fullVid.dataset.imoFullTap = '1';
-                fullVid.addEventListener('click', () => {
-                    if (isSelfFullscreen && localVid && remoteVid && localVid !== remoteVid) {
-                        isSelfFullscreen = false;
-                        enforceImoFullscreenLayout();
-                    }
-                });
-            }
-
-            if (pipVid && pipVid !== fullVid) {
-                pipVid.dataset.isCurrentFull = '0';
-                const pipHasTrack = pipVid.srcObject && pipVid.srcObject.getVideoTracks().some(t => t.readyState === 'live');
-                if (pipHasTrack) {
-                    pipVid.classList.remove('hidden', 'blur', 'blur-sm', 'blur-md', 'blur-lg', 'blur-xl');
-                    pipVid.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;-webkit-filter:none!important;position:fixed!important;' + posCss + 'bottom:auto!important;width:110px!important;height:158px!important;border:2.5px solid #fbbf24!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(0,0,0,0.85)!important;object-fit:cover!important;z-index:2147483642!important;touch-action:none!important;cursor:grab!important;pointer-events:auto!important;';
-                    attachImoDragAndSwap(pipVid);
-                } else {
-                    pipVid.style.cssText = 'display:none!important;';
-                }
-            }
-
-            if (cardEl && cardEl !== document.body) {
-                cardEl.classList.remove('hidden');
-                Array.from(cardEl.children).forEach(child => {
-                    if (child.tagName !== 'VIDEO' && child.querySelectorAll('button').length === 0) {
-                        child.style.cssText = 'display:none!important;';
-                    }
-                });
-                // ভিডিও কলে স্পিকার ও অতিরিক্ত বাটন লুকিয়ে রাখা (সবসময় অটো স্পিকার অন থাকবে)
-                cardEl.querySelectorAll('button').forEach(b => {
-                    const bTxt = (b.textContent || '') + ' ' + (b.title || '') + ' ' + (b.id || '');
-                    if (/স্পিকার|speaker|কথা না আসলে|বন্ধ করুন|reconnect/i.test(bTxt)) {
-                        const wrap = b.parentElement && b.parentElement.querySelectorAll('button').length === 1 ? b.parentElement : b;
-                        wrap.style.cssText = 'display:none!important;';
-                    }
-                });
-                const modalEl = cardEl.parentElement;
-                if (modalEl && modalEl !== document.body) {
-                    modalEl.style.cssText = 'display:block!important;position:fixed!important;inset:0!important;background:transparent!important;z-index:2147483645!important;pointer-events:none!important;';
-                }
-                cardEl.style.cssText = 'display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:center!important;position:fixed!important;bottom:0!important;left:0!important;right:0!important;top:auto!important;width:100vw!important;max-width:100vw!important;height:auto!important;margin:0!important;padding:24px 16px 36px 16px!important;border-radius:0!important;border:none!important;background:linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.45), transparent)!important;box-shadow:none!important;z-index:2147483646!important;pointer-events:auto!important;';
-            }
-        } else {
+        if (activeVideos.length === 0) {
             isSelfFullscreen = false;
             originalVideoParents.forEach((origParent, vid) => {
                 if (origParent && vid.parentElement === document.body) {
@@ -397,7 +324,96 @@
                 }
             });
             originalVideoParents.clear();
+            const hud = document.getElementById('imo-top-hud');
+            if (hud) hud.style.display = 'none';
+            return;
         }
+
+        let remoteVid = document.getElementById('remote-video') || activeVideos.find(v => !v.muted) || activeVideos[0];
+        let localVid = document.getElementById('local-video') || activeVideos.find(v => v !== remoteVid && v.muted) || allVideos.find(v => v !== remoteVid && v.id !== 'demoLocalCam');
+        if (!remoteVid) return;
+
+        let cardEl = originalVideoParents.get(remoteVid) || remoteVid.parentElement;
+        while (cardEl && cardEl !== document.body && cardEl.parentElement !== document.body) {
+            if (cardEl.querySelectorAll('button').length >= 2) break;
+            cardEl = cardEl.parentElement;
+        }
+
+        if (remoteVid.parentElement !== document.body) {
+            originalVideoParents.set(remoteVid, remoteVid.parentElement);
+            document.body.appendChild(remoteVid);
+        }
+        if (localVid && localVid !== remoteVid && localVid.parentElement !== document.body) {
+            originalVideoParents.set(localVid, localVid.parentElement);
+            document.body.appendChild(localVid);
+        }
+
+        const hasRemoteTrack = remoteVid.srcObject && remoteVid.srcObject.getVideoTracks().some(t => t.readyState === 'live');
+        const showSelfFull = (isSelfFullscreen || !hasRemoteTrack) && localVid && localVid !== remoteVid;
+        const fullVid = showSelfFull ? localVid : remoteVid;
+        const pipVid = showSelfFull ? remoteVid : localVid;
+
+        const posCss = pipPos.left !== null
+            ? 'left:' + pipPos.left + 'px!important;right:auto!important;top:' + pipPos.top + 'px!important;'
+            : 'top:64px!important;right:16px!important;left:auto!important;';
+
+        fullVid.dataset.isCurrentFull = '1';
+        fullVid.classList.remove('hidden', 'blur', 'blur-sm', 'blur-md', 'blur-lg', 'blur-xl', 'opacity-50');
+        fullVid.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;-webkit-filter:none!important;position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:100vw!important;min-height:100dvh!important;max-width:none!important;max-height:none!important;object-fit:cover!important;z-index:2147483640!important;border-radius:0!important;border:none!important;margin:0!important;background:#022c22!important;pointer-events:auto!important;';
+        if (!fullVid.dataset.imoFullTap) {
+            fullVid.dataset.imoFullTap = '1';
+            fullVid.addEventListener('click', () => {
+                if (isSelfFullscreen && localVid && remoteVid && localVid !== remoteVid) {
+                    isSelfFullscreen = false;
+                    enforceImoFullscreenLayout();
+                }
+            });
+        }
+
+        if (pipVid && pipVid !== fullVid) {
+            pipVid.dataset.isCurrentFull = '0';
+            const pipHasTrack = pipVid.srcObject && pipVid.srcObject.getVideoTracks().some(t => t.readyState === 'live');
+            if (pipHasTrack) {
+                pipVid.classList.remove('hidden', 'blur', 'blur-sm', 'blur-md', 'blur-lg', 'blur-xl');
+                pipVid.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;-webkit-filter:none!important;position:fixed!important;' + posCss + 'bottom:auto!important;width:110px!important;height:158px!important;border:2.5px solid #fbbf24!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(0,0,0,0.85)!important;object-fit:cover!important;z-index:2147483642!important;touch-action:none!important;cursor:grab!important;pointer-events:auto!important;';
+                attachImoDragAndSwap(pipVid);
+            } else {
+                pipVid.style.cssText = 'display:none!important;';
+            }
+        }
+
+        if (cardEl && cardEl !== document.body) {
+            cardEl.classList.remove('hidden');
+            Array.from(cardEl.children).forEach(child => {
+                if (child.tagName !== 'VIDEO' && child.querySelectorAll('button').length === 0) {
+                    child.style.cssText = 'display:none!important;';
+                }
+            });
+            cardEl.querySelectorAll('button').forEach(b => {
+                const bTxt = (b.textContent || '') + ' ' + (b.title || '') + ' ' + (b.id || '');
+                if (/স্পিকার|speaker|কথা না আসলে|বন্ধ করুন|reconnect/i.test(bTxt)) {
+                    const wrap = b.parentElement && b.parentElement.querySelectorAll('button').length === 1 ? b.parentElement : b;
+                    wrap.style.cssText = 'display:none!important;';
+                }
+            });
+            const modalEl = cardEl.parentElement;
+            if (modalEl && modalEl !== document.body) {
+                modalEl.style.cssText = 'display:block!important;position:fixed!important;inset:0!important;background:transparent!important;z-index:2147483645!important;pointer-events:none!important;';
+            }
+            cardEl.style.cssText = 'display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:center!important;position:fixed!important;bottom:0!important;left:0!important;right:0!important;top:auto!important;width:100vw!important;max-width:100vw!important;height:auto!important;margin:0!important;padding:24px 16px 36px 16px!important;border-radius:0!important;border:none!important;background:linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.45), transparent)!important;box-shadow:none!important;z-index:2147483646!important;pointer-events:auto!important;';
+        }
+
+        let hud = document.getElementById('imo-top-hud');
+        if (!hud) {
+            hud = document.createElement('div');
+            hud.id = 'imo-top-hud';
+            hud.style.cssText = 'position:fixed;top:14px;left:0;right:0;z-index:2147483647;display:flex;align-items:center;justify-content:space-between;padding:0 16px;pointer-events:none;';
+            hud.innerHTML = '<button type="button" onclick="window.toggleImoSelfFullscreen()" style="pointer-events:auto;width:42px;height:42px;border-radius:9999px;background:rgba(0,0,0,0.6);color:#fbbf24;border:1.5px solid rgba(251,191,36,0.5);font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.5);" title="ছোট/বড় স্ক্রিন">🔀</button>' +
+                '<div id="imo-live-timer" style="padding:6px 14px;border-radius:9999px;background:rgba(0,0,0,0.65);color:#fde047;font-size:12px;font-weight:800;border:1px solid rgba(251,191,36,0.4);">🟢 Metered HD • 00:00</div>' +
+                '<button type="button" onclick="window.flipImoCamera()" style="pointer-events:auto;width:42px;height:42px;border-radius:9999px;background:rgba(0,0,0,0.6);color:#ffffff;border:1.5px solid rgba(255,255,255,0.4);font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.5);" title="ব্যাক/ফ্রন্ট ক্যামেরা">🔄</button>';
+            document.body.appendChild(hud);
+        }
+        hud.style.display = 'flex';
     }
 
     const activePeerConnections = new Set();
@@ -587,22 +603,6 @@
         const isIncomingOpen = incomingModal && !incomingModal.classList.contains('hidden') && incomingModal.style.display !== 'none';
         const isCallOpen = callModal && !callModal.classList.contains('hidden') && callModal.style.display !== 'none';
         const isConnected = remoteVid && remoteVid.srcObject && remoteVid.srcObject.getTracks().length > 0;
-
-        let hud = document.getElementById('imo-top-hud');
-        if (isCallOpen) {
-            if (!hud) {
-                hud = document.createElement('div');
-                hud.id = 'imo-top-hud';
-                hud.style.cssText = 'position:fixed;top:14px;left:0;right:0;z-index:2147483647;display:flex;align-items:center;justify-content:space-between;padding:0 16px;pointer-events:none;';
-                hud.innerHTML = '<button type="button" onclick="window.toggleImoSelfFullscreen()" style="pointer-events:auto;width:42px;height:42px;border-radius:9999px;background:rgba(0,0,0,0.6);color:#fbbf24;border:1.5px solid rgba(251,191,36,0.5);font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.5);" title="ছোট/বড় স্ক্রিন">🔀</button>' +
-                    '<div id="imo-live-timer" style="padding:6px 14px;border-radius:9999px;background:rgba(0,0,0,0.65);color:#fde047;font-size:12px;font-weight:800;border:1px solid rgba(251,191,36,0.4);">🟢 Metered HD • 00:00</div>' +
-                    '<button type="button" onclick="window.flipImoCamera()" style="pointer-events:auto;width:42px;height:42px;border-radius:9999px;background:rgba(0,0,0,0.6);color:#ffffff;border:1.5px solid rgba(255,255,255,0.4);font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.5);" title="ব্যাক/ফ্রন্ট ক্যামেরা">🔄</button>';
-                document.body.appendChild(hud);
-            }
-            hud.style.display = 'flex';
-        } else if (hud) {
-            hud.style.display = 'none';
-        }
 
         if (isIncomingOpen) {
             window.startSutarmoraCallTone('ringtone');
