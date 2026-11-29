@@ -125,6 +125,9 @@
 
 
 
+
+
+
 <!-- IMO-MESSENGER-CALL-SYSTEM-START -->
 <style>
     @keyframes imoPulseRing {
@@ -340,12 +343,12 @@
                 : 'top:64px!important;right:16px!important;left:auto!important;';
 
             fullVid.dataset.isCurrentFull = '1';
-            fullVid.classList.remove('hidden');
-            fullVid.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:100vw!important;min-height:100dvh!important;max-width:none!important;max-height:none!important;object-fit:cover!important;z-index:2147483640!important;border-radius:0!important;border:none!important;margin:0!important;background:#022c22!important;pointer-events:auto!important;';
+            fullVid.classList.remove('hidden', 'blur', 'blur-sm', 'blur-md', 'blur-lg', 'blur-xl', 'opacity-50');
+            fullVid.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;-webkit-filter:none!important;position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:100vw!important;min-height:100dvh!important;max-width:none!important;max-height:none!important;object-fit:cover!important;z-index:2147483640!important;border-radius:0!important;border:none!important;margin:0!important;background:#022c22!important;pointer-events:auto!important;';
             if (!fullVid.dataset.imoFullTap) {
                 fullVid.dataset.imoFullTap = '1';
                 fullVid.addEventListener('click', () => {
-                    if (isSelfFullscreen) {
+                    if (isSelfFullscreen && localVid && remoteVid && localVid !== remoteVid) {
                         isSelfFullscreen = false;
                         enforceImoFullscreenLayout();
                     }
@@ -353,11 +356,11 @@
             }
 
             if (pipVid && pipVid !== fullVid) {
-                const pipHasTrack = pipVid.srcObject && pipVid.srcObject.getVideoTracks().some(t => t.readyState === 'live');
                 pipVid.dataset.isCurrentFull = '0';
+                const pipHasTrack = pipVid.srcObject && pipVid.srcObject.getVideoTracks().some(t => t.readyState === 'live');
                 if (pipHasTrack) {
-                    pipVid.classList.remove('hidden');
-                    pipVid.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;' + posCss + 'bottom:auto!important;width:110px!important;height:158px!important;border:2.5px solid #fbbf24!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(0,0,0,0.85)!important;object-fit:cover!important;z-index:2147483642!important;touch-action:none!important;cursor:grab!important;pointer-events:auto!important;';
+                    pipVid.classList.remove('hidden', 'blur', 'blur-sm', 'blur-md', 'blur-lg', 'blur-xl');
+                    pipVid.style.cssText = 'display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;-webkit-filter:none!important;position:fixed!important;' + posCss + 'bottom:auto!important;width:110px!important;height:158px!important;border:2.5px solid #fbbf24!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(0,0,0,0.85)!important;object-fit:cover!important;z-index:2147483642!important;touch-action:none!important;cursor:grab!important;pointer-events:auto!important;';
                     attachImoDragAndSwap(pipVid);
                 } else {
                     pipVid.style.cssText = 'display:none!important;';
@@ -371,99 +374,35 @@
                         child.style.cssText = 'display:none!important;';
                     }
                 });
-                // ভিডিও কলে স্পিকার বাটন লুকিয়ে রাখা (সবসময় অটো স্পিকার অন থাকবে)
+                // ভিডিও কলে স্পিকার ও অতিরিক্ত বাটন লুকিয়ে রাখা (সবসময় অটো স্পিকার অন থাকবে)
                 cardEl.querySelectorAll('button').forEach(b => {
-                    if (/স্পিকার|speaker/i.test(b.textContent || b.title || '')) {
+                    const bTxt = (b.textContent || '') + ' ' + (b.title || '') + ' ' + (b.id || '');
+                    if (/স্পিকার|speaker|কথা না আসলে|বন্ধ করুন|reconnect/i.test(bTxt)) {
                         const wrap = b.parentElement && b.parentElement.querySelectorAll('button').length === 1 ? b.parentElement : b;
                         wrap.style.cssText = 'display:none!important;';
                     }
                 });
                 const modalEl = cardEl.parentElement;
                 if (modalEl && modalEl !== document.body) {
-                    modalEl.classList.remove('hidden');
-                    modalEl.style.cssText = 'display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;padding:0!important;margin:0!important;background:transparent!important;z-index:2147483641!important;pointer-events:none!important;';
+                    modalEl.style.cssText = 'display:block!important;position:fixed!important;inset:0!important;background:transparent!important;z-index:2147483645!important;pointer-events:none!important;';
                 }
-                cardEl.style.cssText = 'display:flex!important;flex-direction:column!important;align-items:center!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100vw!important;max-width:none!important;border-radius:28px 28px 0 0!important;border:none!important;margin:0!important;padding:20px 16px 34px 16px!important;background:linear-gradient(to top,rgba(0,0,0,0.94) 0%,rgba(0,0,0,0.65) 75%,transparent 100%)!important;z-index:2147483643!important;pointer-events:auto!important;box-shadow:none!important;';
+                cardEl.style.cssText = 'display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:center!important;position:fixed!important;bottom:0!important;left:0!important;right:0!important;top:auto!important;width:100vw!important;max-width:100vw!important;height:auto!important;margin:0!important;padding:24px 16px 36px 16px!important;border-radius:0!important;border:none!important;background:linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.45), transparent)!important;box-shadow:none!important;z-index:2147483646!important;pointer-events:auto!important;';
             }
-
-            if (!document.getElementById('imo-live-timer')) {
-                const timerDiv = document.createElement('div');
-                timerDiv.id = 'imo-live-timer';
-                timerDiv.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483645;padding:6px 16px;border-radius:999px;background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);color:#fde047;font-size:12px;font-weight:800;border:1px solid rgba(251,191,36,0.4);';
-                timerDiv.textContent = '🟢 Metered HD • 00:00';
-                document.body.appendChild(timerDiv);
-
-                const swapBtn = document.createElement('button');
-                swapBtn.id = 'imo-swap-btn';
-                swapBtn.type = 'button';
-                swapBtn.onclick = () => { isSelfFullscreen = !isSelfFullscreen; enforceImoFullscreenLayout(); };
-                swapBtn.style.cssText = 'position:fixed;top:14px;left:16px;z-index:2147483645;width:42px;height:42px;border-radius:999px;background:rgba(255,255,255,0.22);backdrop-filter:blur(8px);color:#fff;font-size:18px;border:1px solid rgba(255,255,255,0.35);display:flex;align-items:center;justify-content:center;';
-                swapBtn.title = 'ছোট/বড় স্ক্রিন পরিবর্তন';
-                swapBtn.innerHTML = '🔀';
-                document.body.appendChild(swapBtn);
-
-                const flipBtn = document.createElement('button');
-                flipBtn.id = 'imo-flip-btn';
-                flipBtn.type = 'button';
-                flipBtn.onclick = window.flipImoCamera;
-                flipBtn.style.cssText = 'position:fixed;top:14px;right:16px;z-index:2147483645;width:42px;height:42px;border-radius:999px;background:rgba(255,255,255,0.22);backdrop-filter:blur(8px);color:#fff;font-size:18px;border:1px solid rgba(255,255,255,0.35);display:flex;align-items:center;justify-content:center;';
-                flipBtn.innerHTML = '🔄';
-                document.body.appendChild(flipBtn);
-            }
-            const tEl = document.getElementById('imo-live-timer');
-            const sEl = document.getElementById('imo-swap-btn');
-            const fEl = document.getElementById('imo-flip-btn');
-            if (tEl) tEl.style.display = 'block';
-            if (sEl) sEl.style.display = 'flex';
-            if (fEl) fEl.style.display = 'flex';
         } else {
-            // কল কেটে গেলে সব ওভারলে বন্ধ করে নিয়মমাফিক আড্ডা পেইজে ফিরিয়ে নেওয়া
             isSelfFullscreen = false;
-            [remoteVid, localVid].forEach(v => {
-                if (v) {
-                    if (originalVideoParents.has(v)) {
-                        const orig = originalVideoParents.get(v);
-                        if (orig) orig.appendChild(v);
-                        originalVideoParents.delete(v);
-                    }
-                    v.style.cssText = '';
+            originalVideoParents.forEach((origParent, vid) => {
+                if (origParent && vid.parentElement === document.body) {
+                    vid.style.cssText = '';
+                    origParent.appendChild(vid);
                 }
             });
-            if (cardEl && cardEl !== document.body && cardEl.style.position === 'fixed') {
-                cardEl.style.cssText = '';
-                if (cardEl.parentElement && cardEl.parentElement !== document.body) {
-                    cardEl.parentElement.style.cssText = '';
-                }
-            }
-            const tEl = document.getElementById('imo-live-timer');
-            const sEl = document.getElementById('imo-swap-btn');
-            const fEl = document.getElementById('imo-flip-btn');
-            if (tEl) tEl.style.display = 'none';
-            if (sEl) sEl.style.display = 'none';
-            if (fEl) fEl.style.display = 'none';
+            originalVideoParents.clear();
         }
     }
 
-    // কাকে কল করতে চান? ড্রপডাউনে শুধু অনলাইন সদস্যদের দেখানো ও অফলাইন সদস্যদের হাইড করা
-    function filterOnlineOnlyCallTargets() {
-        document.querySelectorAll('select').forEach(sel => {
-            const hasGroupOpt = Array.from(sel.options).some(o => /সকল সদস্য|ওপেন গ্রুপ|কল করতে/i.test(o.textContent));
-            if (!hasGroupOpt && sel.id !== 'call-target-select') return;
-            Array.from(sel.options).forEach(opt => {
-                const txt = opt.textContent || '';
-                if (!opt.value || /সকল সদস্য|ওপেন গ্রুপ|নির্বাচন/i.test(txt)) return;
-                const isOnline = /অনলাইন|online|🟢/i.test(txt) && !/অফলাইন|offline|🔴|⚫/i.test(txt);
-                opt.hidden = !isOnline;
-                opt.disabled = !isOnline;
-                opt.style.display = isOnline ? '' : 'none';
-            });
-            if (sel.selectedOptions[0] && sel.selectedOptions[0].hidden) {
-                sel.selectedIndex = 0;
-            }
-        });
-    }
-
     const activePeerConnections = new Set();
+    let currentFacingMode = 'user';
+
     const OriginalRTC = window.RTCPeerConnection;
     window.RTCPeerConnection = function(config = {}) {
         const pc = new OriginalRTC({
@@ -476,39 +415,35 @@
         });
         activePeerConnections.add(pc);
 
-        // রিসিভারের ভিডিও ঝাপসা না এসে ক্রিস্টাল ক্লিয়ার HD আসার জন্য ১.৫ Mbps বিটরেট সেট করা
-        const boostHdVideoBitrate = () => {
-            try {
-                pc.getSenders().forEach(sender => {
-                    if (sender.track && sender.track.kind === 'video') {
-                        if ('contentHint' in sender.track) sender.track.contentHint = 'motion';
-                        const params = sender.getParameters();
-                        if (!params.encodings) params.encodings = [{}];
-                        params.encodings[0].maxBitrate = 1500000;
-                        params.encodings[0].scaleResolutionDownBy = 1.0;
-                        sender.setParameters(params).catch(() => {});
-                    }
-                });
-            } catch (e) {}
-        };
-
         pc.addEventListener('track', (event) => {
             window.stopSutarmoraCallTone();
-            enforceImoFullscreenLayout();
-            const remoteVid = document.getElementById('remote-video') || Array.from(document.querySelectorAll('video')).find(v => !v.muted);
+            const remoteVid = document.getElementById('remote-video');
             if (remoteVid && event.streams && event.streams[0]) {
-                if (remoteVid.srcObject !== event.streams[0]) remoteVid.srcObject = event.streams[0];
+                if (remoteVid.srcObject !== event.streams[0]) {
+                    remoteVid.srcObject = event.streams[0];
+                }
                 remoteVid.muted = false;
                 remoteVid.volume = 1.0;
                 remoteVid.play().catch(() => {});
             }
+            enforceImoFullscreenLayout();
         });
 
         pc.addEventListener('connectionstatechange', () => {
             if (pc.connectionState === 'connected') {
                 window.stopSutarmoraCallTone();
                 startImoCallTimer();
-                boostHdVideoBitrate();
+                enforceImoFullscreenLayout();
+                pc.getSenders().forEach(sender => {
+                    if (sender.track && sender.track.kind === 'video') {
+                        try {
+                            const params = sender.getParameters();
+                            if (!params.encodings) params.encodings = [{}];
+                            params.encodings[0].maxBitrate = 1500000;
+                            sender.setParameters(params).catch(() => {});
+                        } catch (e) {}
+                    }
+                });
             } else if (['disconnected', 'failed', 'closed'].includes(pc.connectionState)) {
                 activePeerConnections.delete(pc);
                 window.stopSutarmoraCallTone();
@@ -521,59 +456,37 @@
     };
     window.RTCPeerConnection.prototype = OriginalRTC.prototype;
 
-    let wakeLockSentinel = null;
-    async function keepScreenAwake() {
-        try {
-            if ('wakeLock' in navigator && !wakeLockSentinel && document.visibilityState === 'visible') {
-                wakeLockSentinel = await navigator.wakeLock.request('screen');
-                wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
-            }
-        } catch (e) {}
-    }
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-            keepScreenAwake();
-            window.dispatchEvent(new Event('focus'));
-        }
-    });
-    ['click', 'touchstart'].forEach(evt => document.addEventListener(evt, () => {
-        keepScreenAwake();
-        if ('Notification' in window && Notification.permission === 'default') {
-            Notification.requestPermission().catch(() => {});
-        }
-    }, { passive: true }));
-
-    setInterval(() => {
-        try {
-            window.dispatchEvent(new Event('mousemove'));
-            const incomingModal = document.getElementById('incoming-call-modal');
-            const isRinging = incomingModal && !incomingModal.classList.contains('hidden') && incomingModal.style.display !== 'none';
-            if (isRinging) {
-                window.startSutarmoraCallTone('ringtone');
-                if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
-                    new Notification('📞 আমাদের সুতারমুড়া — ইনকামিং কল!', {
-                        body: 'আপনাকে কেউ অডিও বা ভিডিও কল দিচ্ছে, রিসিভ করতে ট্যাপ করুন।',
-                        tag: 'sutarmora-incoming-call',
-                        renotify: true
-                    });
-                }
-            }
-        } catch (e) {}
-    }, 15000);
-
-    let currentFacingMode = 'user';
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         const origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
         navigator.mediaDevices.getUserMedia = function(constraints = {}) {
             const enhanced = { ...constraints };
             if (enhanced.audio) {
-                enhanced.audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, sampleRate: 48000, channelCount: 1 };
+                enhanced.audio = {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true,
+                    sampleRate: 48000,
+                    channelCount: 1
+                };
             }
             if (enhanced.video) {
                 const isObj = typeof enhanced.video === 'object';
-                enhanced.video = { ...(isObj ? enhanced.video : {}), facingMode: currentFacingMode, width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 30, max: 30 } };
+                enhanced.video = {
+                    ...(isObj ? enhanced.video : {}),
+                    facingMode: currentFacingMode,
+                    width: { ideal: 1280, max: 1280 },
+                    height: { ideal: 720, max: 720 },
+                    frameRate: { ideal: 30, max: 30 }
+                };
             }
-            return origGetUserMedia(enhanced).catch(() => origGetUserMedia(constraints));
+            return origGetUserMedia(enhanced)
+                .then(stream => {
+                    stream.getVideoTracks().forEach(t => {
+                        try { t.contentHint = 'motion'; } catch (e) {}
+                    });
+                    return stream;
+                })
+                .catch(() => origGetUserMedia(constraints));
         };
     }
 
@@ -601,60 +514,103 @@
 
     window.flipImoCamera = async function() {
         try {
-            const localVid = document.getElementById('local-video') || Array.from(document.querySelectorAll('video')).find(v => v.muted) || document.querySelector('video');
+            const localVid = document.getElementById('local-video') || Array.from(document.querySelectorAll('video')).find(v => v.muted && v.srcObject);
             if (!localVid || !localVid.srcObject) return;
-
             currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
-            const oldStream = localVid.srcObject;
-            const oldVideoTrack = oldStream.getVideoTracks()[0];
-            if (oldVideoTrack) oldVideoTrack.stop();
-
-            let newStream;
-            try {
-                newStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { exact: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                    audio: false
-                });
-            } catch (err) {
-                newStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: currentFacingMode },
-                    audio: false
-                });
-            }
-
-            const newVideoTrack = newStream.getVideoTracks()[0];
-            if (!newVideoTrack) return;
-
-            if (oldVideoTrack) oldStream.removeTrack(oldVideoTrack);
-            oldStream.addTrack(newVideoTrack);
-            localVid.srcObject = oldStream;
-            localVid.play().catch(() => {});
+            const newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: currentFacingMode } }, audio: false })
+                .catch(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: currentFacingMode }, audio: false }));
+            const newTrack = newStream.getVideoTracks()[0];
+            if (!newTrack) return;
+            try { newTrack.contentHint = 'motion'; } catch (e) {}
 
             activePeerConnections.forEach(pc => {
-                if (pc && pc.getSenders) {
-                    const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
-                    if (videoSender && videoSender.replaceTrack) {
-                        videoSender.replaceTrack(newVideoTrack).catch(() => {});
+                pc.getSenders().forEach(sender => {
+                    if (sender.track && sender.track.kind === 'video') {
+                        sender.replaceTrack(newTrack).catch(() => {});
                     }
-                }
+                });
             });
+
+            const oldStream = localVid.srcObject;
+            const oldTrack = oldStream.getVideoTracks()[0];
+            if (oldTrack) { oldStream.removeTrack(oldTrack); oldTrack.stop(); }
+            oldStream.addTrack(newTrack);
+            localVid.srcObject = oldStream;
         } catch (e) {}
     };
+
+    window.toggleImoSelfFullscreen = function() {
+        isSelfFullscreen = !isSelfFullscreen;
+        enforceImoFullscreenLayout();
+    };
+
+    function filterOnlineOnlyCallTargets() {
+        document.querySelectorAll('select').forEach(sel => {
+            const labelTxt = (sel.previousElementSibling ? sel.previousElementSibling.textContent : '') + ' ' + (sel.id || '');
+            const hasOfflineOption = Array.from(sel.options).some(o => /অফলাইন|offline/i.test(o.textContent));
+            if (/কাকে কল|call/i.test(labelTxt) || hasOfflineOption) {
+                Array.from(sel.options).forEach(opt => {
+                    if (/অফলাইন|offline/i.test(opt.textContent)) {
+                        opt.hidden = true;
+                        opt.style.display = 'none';
+                        if (opt.selected) sel.selectedIndex = 0;
+                    } else {
+                        opt.hidden = false;
+                        opt.style.display = '';
+                    }
+                });
+            }
+        });
+    }
+
+    let wakeLockSentinel = null;
+    async function requestScreenWakeLock() {
+        try {
+            if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+                wakeLockSentinel = await navigator.wakeLock.request('screen');
+            }
+        } catch (e) {}
+    }
+    requestScreenWakeLock();
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') requestScreenWakeLock();
+    });
 
     setInterval(() => {
         enforceImoFullscreenLayout();
         filterOnlineOnlyCallTargets();
-        const videos = Array.from(document.querySelectorAll('video'));
-        const remoteVid = document.getElementById('remote-video') || videos.find(v => !v.muted) || videos[0];
-        const callModal = document.getElementById('call-modal') || document.getElementById('video-call-modal') || document.getElementById('active-call-modal');
-        const isCallVisible = callModal ? (!callModal.classList.contains('hidden') && callModal.style.display !== 'none' && callModal.offsetParent !== null) : videos.some(v => v.offsetParent !== null);
-        const isConnected = remoteVid && remoteVid.srcObject && remoteVid.srcObject.getTracks().some(t => t.readyState === 'live');
 
-        if (isCallVisible && !isConnected) {
+        const callModal = document.getElementById('call-modal') || document.getElementById('video-call-modal');
+        const incomingModal = document.getElementById('incoming-call-modal');
+        const remoteVid = document.getElementById('remote-video');
+
+        const isIncomingOpen = incomingModal && !incomingModal.classList.contains('hidden') && incomingModal.style.display !== 'none';
+        const isCallOpen = callModal && !callModal.classList.contains('hidden') && callModal.style.display !== 'none';
+        const isConnected = remoteVid && remoteVid.srcObject && remoteVid.srcObject.getTracks().length > 0;
+
+        let hud = document.getElementById('imo-top-hud');
+        if (isCallOpen) {
+            if (!hud) {
+                hud = document.createElement('div');
+                hud.id = 'imo-top-hud';
+                hud.style.cssText = 'position:fixed;top:14px;left:0;right:0;z-index:2147483647;display:flex;align-items:center;justify-content:space-between;padding:0 16px;pointer-events:none;';
+                hud.innerHTML = '<button type="button" onclick="window.toggleImoSelfFullscreen()" style="pointer-events:auto;width:42px;height:42px;border-radius:9999px;background:rgba(0,0,0,0.6);color:#fbbf24;border:1.5px solid rgba(251,191,36,0.5);font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.5);" title="ছোট/বড় স্ক্রিন">🔀</button>' +
+                    '<div id="imo-live-timer" style="padding:6px 14px;border-radius:9999px;background:rgba(0,0,0,0.65);color:#fde047;font-size:12px;font-weight:800;border:1px solid rgba(251,191,36,0.4);">🟢 Metered HD • 00:00</div>' +
+                    '<button type="button" onclick="window.flipImoCamera()" style="pointer-events:auto;width:42px;height:42px;border-radius:9999px;background:rgba(0,0,0,0.6);color:#ffffff;border:1.5px solid rgba(255,255,255,0.4);font-size:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.5);" title="ব্যাক/ফ্রন্ট ক্যামেরা">🔄</button>';
+                document.body.appendChild(hud);
+            }
+            hud.style.display = 'flex';
+        } else if (hud) {
+            hud.style.display = 'none';
+        }
+
+        if (isIncomingOpen) {
+            window.startSutarmoraCallTone('ringtone');
+        } else if (isCallOpen && !isConnected) {
             window.startSutarmoraCallTone('callertune');
         } else {
             window.stopSutarmoraCallTone();
-            if (!isCallVisible) stopImoCallTimer();
+            if (!isCallOpen) stopImoCallTimer();
         }
 
         if (remoteVid && remoteVid.srcObject) {
