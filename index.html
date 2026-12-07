@@ -137,187 +137,7 @@
 
 
 
-<!-- IMO-MESSENGER-CALL-SYSTEM-START -->
-<style>
-    @keyframes imoPulseRing {
-        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-        70% { transform: scale(1.03); box-shadow: 0 0 0 22px rgba(16, 185, 129, 0); }
-        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-    }
-    .imo-avatar-pulse { animation: imoPulseRing 1.8s infinite; }
-    .sutarmora-direct-share-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 5px 12px;
-        margin-top: 8px;
-        background: linear-gradient(135deg, #065f46, #047857);
-        color: #fef3c7;
-        font-size: 11px;
-        font-weight: 800;
-        border-radius: 9999px;
-        border: 1px solid #fbbf24;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-        cursor: pointer;
-    }
-</style>
 
-<script>
-(function() {
-    const METERED_APP_DOMAIN = "amadersutarmora.metered.live";
-    const METERED_API_KEY = "7a25f124dda1f5005f03979c9416c9d72ad2";
-
-    // ১. ডিরেক্ট সোশ্যাল মিডিয়া শেয়ার সিস্টেম (WhatsApp, Facebook, Messenger, TikTok, X, IMO)
-    window.directShareSutarmoraContent = async function(rawText) {
-        const cleanText = (rawText || 'আমাদের সুতারমুড়া — গ্রাম ও প্রবাসীদের ডিজিটাল মিলনমেলা').replace(/📤s*শেয়ার করুন/g, '').trim().slice(0, 280);
-        const appUrl = 'https://qasralrabee60-rgb.github.io/Amedrsutarmora/';
-        const fullMessage = cleanText + '\n\n📲 অ্যাপ ভিজিট করুন: ' + appUrl;
-
-        // মোবাইল নেটিভ শেয়ার শিট (চাপ দিলেই সরাসরি Facebook, WhatsApp, Messenger, TikTok, X, IMO চলে আসবে)
-        if (navigator.share) {
-            try {
-                await navigator.share({
-                    title: 'আমাদের সুতারমুড়া',
-                    text: cleanText,
-                    url: appUrl
-                });
-                return;
-            } catch (err) {
-                if (err && err.name === 'AbortError') return;
-            }
-        }
-
-        // ডিরেক্ট প্ল্যাটফর্ম সিলেক্টর পপআপ (যদি ব্রাউজারে নেটিভ শেয়ার না থাকে)
-        let modal = document.getElementById('sutarmora-share-sheet');
-        if (modal) modal.remove();
-
-        const encodedUrl = encodeURIComponent(appUrl);
-        const encodedText = encodeURIComponent(fullMessage);
-
-        modal = document.createElement('div');
-        modal.id = 'sutarmora-share-sheet';
-        modal.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.65);display:flex;align-items:flex-end;justify-content:center;padding:16px;';
-        modal.innerHTML = `
-            <div style="width:100%;max-width:440px;background:#ffffff;border-radius:24px;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,0.3);border:2px solid #166534;text-align:center;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-                    <span style="font-size:15px;font-weight:800;color:#052e16;">📤 সরাসরি শেয়ার করুন</span>
-                    <button type="button" onclick="document.getElementById('sutarmora-share-sheet').remove()" style="width:30px;height:30px;border-radius:9999px;background:#f3f4f6;border:none;font-weight:800;">✕</button>
-                </div>
-                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:12px;font-weight:800;">
-                    <a href="https://api.whatsapp.com/send?text=${encodedText}" target="_blank" style="padding:12px 6px;background:#dcfce7;color:#14532d;border-radius:16px;text-decoration:none;">💬 WhatsApp</a>
-                    <a href="https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}" target="_blank" style="padding:12px 6px;background:#dbeafe;color:#1e3a8a;border-radius:16px;text-decoration:none;">📘 Facebook</a>
-                    <a href="fb-messenger://share/?link=${encodedUrl}" target="_blank" style="padding:12px 6px;background:#e0e7ff;color:#312e81;border-radius:16px;text-decoration:none;">⚡ Messenger</a>
-                    <a href="https://twitter.com/intent/tweet?text=${encodedText}" target="_blank" style="padding:12px 6px;background:#f3f4f6;color:#111827;border-radius:16px;text-decoration:none;">🐦 X / Twitter</a>
-                    <a href="https://t.me/share/url?url=${encodedUrl}&text=${encodedText}" target="_blank" style="padding:12px 6px;background:#e0f2fe;color:#0c4a6e;border-radius:16px;text-decoration:none;">✈️ Telegram</a>
-                    <a href="https://www.tiktok.com/" target="_blank" style="padding:12px 6px;background:#fce7f3;color:#831843;border-radius:16px;text-decoration:none;">🎵 TikTok</a>
-                </div>
-            </div>
-        `;
-        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
-        document.body.appendChild(modal);
-    };
-
-    // অন্য অ্যাপ (Facebook, YouTube, TikTok) থেকে সরাসরি "Share > আমাদের সুতারমুড়া" করলে ইনকামিং ডাটা রিসিভ করা
-    function handleIncomingExternalShare() {
-        try {
-            const params = new URLSearchParams(window.location.search);
-            const sharedTitle = params.get('title') || '';
-            const sharedText = params.get('text') || '';
-            const sharedUrl = params.get('url') || '';
-            const combined = [sharedTitle, sharedText, sharedUrl].filter(Boolean).join(' ').trim();
-            if (combined) {
-                setTimeout(() => {
-                    const inputs = Array.from(document.querySelectorAll('textarea, input[type="text"]'));
-                    const targetBox = inputs.find(el => /বার্তা|লিখুন|বিস্তারিত|post|message|chat/i.test((el.placeholder || '') + ' ' + (el.id || '')));
-                    if (targetBox) {
-                        targetBox.value = combined;
-                        targetBox.dispatchEvent(new Event('input', { bubbles: true }));
-                        targetBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                }, 1500);
-            }
-        } catch (e) {}
-    }
-    handleIncomingExternalShare();
-
-    // প্রতিটি পোস্ট ও কার্ডে অটোমেটিক "📤 শেয়ার করুন" বাটন যুক্ত করা ও ইউটিউব/ফেইসবুক লিংক ক্লিকেবল করা
-    function injectDirectShareButtons() {
-        // ১. প্রতিটি পোস্টের নিচে থাকা "মন্তব্য" বা "পছন্দ" বাটনের ঠিক পাশে সরাসরি "📤 শেয়ার করুন" বাটন বসানো
-        document.querySelectorAll('button').forEach(btn => {
-            const label = (btn.textContent || '').trim();
-            if (/^মন্তব্যs*(/.test(label)) {
-                const actionRow = btn.parentElement;
-                if (!actionRow || actionRow.dataset.shareBtnAdded === '1') return;
-                actionRow.dataset.shareBtnAdded = '1';
-
-                const shareBtn = document.createElement('button');
-                shareBtn.type = 'button';
-                shareBtn.className = btn.className;
-                shareBtn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;color:#065f46;font-weight:800;cursor:pointer;margin-left:10px;';
-                shareBtn.innerHTML = '📤 শেয়ার করুন';
-                shareBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    const postCard = actionRow.closest('div[class*="bg-white"], article, .post-card') || actionRow.parentElement;
-                    window.directShareSutarmoraContent(postCard ? postCard.innerText : '');
-                };
-                actionRow.appendChild(shareBtn);
-            }
-        });
-
-        // ২. পোস্টের ভেতরে YouTube / Facebook / TikTok লিংক থাকলে সরাসরি ক্লিকেবল কার্ড করা
-        document.querySelectorAll('p, div, span').forEach(el => {
-            if (el.dataset.linkEnhanced === '1') return;
-            if (el.children.length === 0 && /https?://(www.)?(youtube.com|youtu.be|facebook.com|fb.watch|tiktok.com|twitter.com|x.com)S+/i.test(el.textContent)) {
-                el.dataset.linkEnhanced = '1';
-                el.innerHTML = el.textContent.replace(/(https?://[^s]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:#0369a1;text-decoration:underline;font-weight:800;word-break:break-all;">🔗 $1 (ভিডিও/পোস্ট দেখুন)</a>');
-            }
-        });
-    }
-
-    let wakeLockSentinel = null;
-    async function requestScreenWakeLock() {
-        try {
-            if ('wakeLock' in navigator && document.visibilityState === 'visible') {
-                wakeLockSentinel = await navigator.wakeLock.request('screen');
-            }
-        } catch (e) {}
-    }
-    requestScreenWakeLock();
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') requestScreenWakeLock();
-    });
-
-    setInterval(() => {
-        enforceImoFullscreenLayout();
-        filterOnlineOnlyCallTargets();
-        injectDirectShareButtons();
-
-        const callModal = document.getElementById('call-modal') || document.getElementById('video-call-modal');
-        const incomingModal = document.getElementById('incoming-call-modal');
-        const remoteVid = document.getElementById('remote-video');
-
-        const isIncomingOpen = incomingModal && !incomingModal.classList.contains('hidden') && incomingModal.style.display !== 'none';
-        const isCallOpen = callModal && !callModal.classList.contains('hidden') && callModal.style.display !== 'none';
-        const isConnected = remoteVid && remoteVid.srcObject && remoteVid.srcObject.getTracks().length > 0;
-
-        if (isIncomingOpen) {
-            window.startSutarmoraCallTone('ringtone');
-        } else if (isCallOpen && !isConnected) {
-            window.startSutarmoraCallTone('callertune');
-        } else {
-            window.stopSutarmoraCallTone();
-            if (!isCallOpen) stopImoCallTimer();
-        }
-
-        if (remoteVid && remoteVid.srcObject) {
-            remoteVid.muted = false;
-            remoteVid.volume = 1.0;
-            if (remoteVid.paused) remoteVid.play().catch(() => {});
-        }
-    }, 500);
-})();
-</script>
-<!-- IMO-MESSENGER-CALL-SYSTEM-END -->
 
 </head>
 <body class="bg-stone-100 text-gray-800 antialiased selection:bg-village-600 selection:text-white">
@@ -4846,6 +4666,144 @@
     }, 1000);
 })();
 </script>
+
+
+<!-- IMO-MESSENGER-CALL-SYSTEM-START -->
+<script>
+(function() {
+    const METERED_APP_DOMAIN = "amadersutarmora.metered.live";
+    const METERED_API_KEY = "7a25f124dda1f5005f03979c9416c9d72ad2";
+
+    // ১. Metered TURN সার্ভার লোড করা
+    let iceServersList = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        {
+            urls: [
+                'turn:a.relay.metered.ca:80',
+                'turn:a.relay.metered.ca:80?transport=tcp',
+                'turn:a.relay.metered.ca:443',
+                'turns:a.relay.metered.ca:443?transport=tcp'
+            ],
+            username: 'e8dd65b92f62d31e53c07b9d',
+            credential: 'uWdWNmkhvyqTEAcO'
+        }
+    ];
+
+    fetch('https://' + METERED_APP_DOMAIN + '/api/v1/turn/credentials?apiKey=' + encodeURIComponent(METERED_API_KEY))
+        .then(r => r.json())
+        .then(servers => {
+            if (Array.isArray(servers) && servers.length > 0) {
+                iceServersList = [...servers, ...iceServersList];
+            }
+        }).catch(() => {});
+
+    const OriginalRTC = window.RTCPeerConnection;
+    if (OriginalRTC) {
+        window.RTCPeerConnection = function(config = {}) {
+            const pc = new OriginalRTC({
+                ...config,
+                iceServers: iceServersList,
+                iceTransportPolicy: 'all'
+            });
+            pc.addEventListener('track', (event) => {
+                const remoteVid = document.getElementById('remote-video');
+                if (remoteVid && event.streams && event.streams[0]) {
+                    remoteVid.srcObject = event.streams[0];
+                    remoteVid.muted = false;
+                    remoteVid.volume = 1.0;
+                    remoteVid.play().catch(() => {});
+                }
+            });
+            return pc;
+        };
+        window.RTCPeerConnection.prototype = OriginalRTC.prototype;
+    }
+
+    // ২. ডিরেক্ট সোশ্যাল শেয়ার পপআপ ও নেটিভ শেয়ার
+    window.directShareSutarmoraContent = async function(rawText) {
+        const cleanText = (rawText || 'আমাদের সুতারমুড়া — গ্রাম ও প্রবাসীদের ডিজিটাল মিলনমেলা')
+            .replace(/📤\s*শেয়ার করুন/g, '')
+            .replace(/❤️\s*পছন্দ\s*\([0-9০-৯]+\)/g, '')
+            .replace(/💬\s*মন্তব্য\s*\([0-9০-৯]+\)/g, '')
+            .trim()
+            .slice(0, 280);
+        const appUrl = 'https://qasralrabee60-rgb.github.io/Amedrsutarmora/';
+        const fullMessage = cleanText + '\n\n📲 আমাদের সুতারমুড়া অ্যাপ: ' + appUrl;
+
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: 'আমাদের সুতারমুড়া',
+                    text: cleanText,
+                    url: appUrl
+                });
+                return;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+
+        let modal = document.getElementById('sutarmora-share-sheet');
+        if (modal) modal.remove();
+
+        const encodedUrl = encodeURIComponent(appUrl);
+        const encodedText = encodeURIComponent(fullMessage);
+
+        modal = document.createElement('div');
+        modal.id = 'sutarmora-share-sheet';
+        modal.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:16px;';
+        modal.innerHTML = `
+            <div style="width:100%;max-width:420px;background:#ffffff;border-radius:24px;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,0.3);border:2px solid #166534;text-align:center;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                    <span style="font-size:15px;font-weight:800;color:#052e16;">📤 সরাসরি শেয়ার করুন</span>
+                    <button type="button" onclick="document.getElementById('sutarmora-share-sheet').remove()" style="width:30px;height:30px;border-radius:9999px;background:#f3f4f6;border:none;font-weight:800;cursor:pointer;">✕</button>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:12px;font-weight:800;">
+                    <a href="https://api.whatsapp.com/send?text=${encodedText}" target="_blank" style="padding:12px 6px;background:#dcfce7;color:#14532d;border-radius:16px;text-decoration:none;">💬 WhatsApp</a>
+                    <a href="https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}" target="_blank" style="padding:12px 6px;background:#dbeafe;color:#1e3a8a;border-radius:16px;text-decoration:none;">📘 Facebook</a>
+                    <a href="fb-messenger://share/?link=${encodedUrl}" target="_blank" style="padding:12px 6px;background:#e0e7ff;color:#312e81;border-radius:16px;text-decoration:none;">⚡ Messenger</a>
+                    <a href="https://twitter.com/intent/tweet?text=${encodedText}" target="_blank" style="padding:12px 6px;background:#f3f4f6;color:#111827;border-radius:16px;text-decoration:none;">🐦 X / Twitter</a>
+                    <a href="https://t.me/share/url?url=${encodedUrl}&text=${encodedText}" target="_blank" style="padding:12px 6px;background:#e0f2fe;color:#0c4a6e;border-radius:16px;text-decoration:none;">✈️ Telegram</a>
+                    <a href="https://www.tiktok.com/" target="_blank" style="padding:12px 6px;background:#fce7f3;color:#831843;border-radius:16px;text-decoration:none;">🎵 TikTok</a>
+                </div>
+            </div>
+        `;
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+        document.body.appendChild(modal);
+    };
+
+    // ৩. প্রতিটি পোস্টের নিচে থাকা "মন্তব্য" বাটনের পাশে সরাসরি "📤 শেয়ার করুন" বাটন বসানো
+    function injectDirectShareButtons() {
+        const allNodes = document.querySelectorAll('button, span, a, div');
+        allNodes.forEach(el => {
+            const txt = (el.textContent || '').trim();
+            // বাংলা ও ইংরেজি উভয় সংখ্যা সাপোর্ট (যেমন: মন্তব্য (0) বা মন্তব্য (০))
+            if (el.children.length <= 1 && /^মন্তব্যs*([0-9০-৯]+)$/.test(txt)) {
+                const row = el.parentElement;
+                if (!row || row.dataset.sutarmoraShareInjected === '1') return;
+                row.dataset.sutarmoraShareInjected = '1';
+
+                const shareBtn = document.createElement('button');
+                shareBtn.type = 'button';
+                shareBtn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:#ecfdf5;color:#065f46;border:1px solid #6ee7b7;border-radius:9999px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer;margin-left:8px;';
+                shareBtn.innerHTML = '📤 শেয়ার করুন';
+                shareBtn.onclick = function(e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    const card = row.closest('div[class*="rounded"], article, .post-card') || row.parentElement;
+                    window.directShareSutarmoraContent(card ? card.innerText : '');
+                };
+                row.appendChild(shareBtn);
+            }
+        });
+    }
+
+    setInterval(injectDirectShareButtons, 500);
+    injectDirectShareButtons();
+})();
+</script>
+<!-- IMO-MESSENGER-CALL-SYSTEM-END -->
 
 </body>
 </html>
