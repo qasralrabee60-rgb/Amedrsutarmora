@@ -4668,6 +4668,9 @@
 </script>
 
 
+
+
+
 <!-- IMO-MESSENGER-CALL-SYSTEM-START -->
 <script>
 (function() {
@@ -4726,6 +4729,7 @@
             .replace(/📤\s*শেয়ার করুন/g, '')
             .replace(/❤️\s*পছন্দ\s*\([0-9০-৯]+\)/g, '')
             .replace(/💬\s*মন্তব্য\s*\([0-9০-৯]+\)/g, '')
+            .replace(/পাঠান/g, '')
             .trim()
             .slice(0, 280);
         const appUrl = 'https://qasralrabee60-rgb.github.io/Amedrsutarmora/';
@@ -4773,20 +4777,34 @@
         document.body.appendChild(modal);
     };
 
-    // ৩. প্রতিটি পোস্টের নিচে থাকা "মন্তব্য" বাটনের পাশে সরাসরি "📤 শেয়ার করুন" বাটন বসানো
-    function injectDirectShareButtons() {
+    // ৩. প্রতিটি পোস্টের নিচে এবং স্ক্রিনের নিচে ফ্লোটিং শেয়ার বাটন যুক্ত করা
+    function ensureShareButtons() {
+        // ফ্লোটিং গ্লোবাল শেয়ার বাটন (সবসময় দৃশ্যমান থাকবে)
+        if (!document.getElementById('sutarmora-floating-share-btn') && document.body) {
+            const fab = document.createElement('button');
+            fab.id = 'sutarmora-floating-share-btn';
+            fab.type = 'button';
+            fab.innerHTML = '📤 শেয়ার করুন';
+            fab.style.cssText = 'position:fixed;bottom:18px;right:16px;z-index:2147483000;background:linear-gradient(135deg,#15803d,#065f46);color:#ffffff;border:2px solid #fbbf24;border-radius:9999px;padding:10px 16px;font-size:13px;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,0.3);cursor:pointer;display:flex;align-items:center;gap:6px;';
+            fab.onclick = function() {
+                window.directShareSutarmoraContent('আমাদের সুতারমুড়া — গ্রাম ও প্রবাসীদের নিরাপদ ডিজিটাল মিলনমেলা');
+            };
+            document.body.appendChild(fab);
+        }
+
+        // প্রতিটি পোস্টের নিচে থাকা "পছন্দ" বা "মন্তব্য" বাটনের পাশে শেয়ার বাটন বসানো
         const allNodes = document.querySelectorAll('button, span, a, div');
         allNodes.forEach(el => {
-            const txt = (el.textContent || '').trim();
-            // বাংলা ও ইংরেজি উভয় সংখ্যা সাপোর্ট (যেমন: মন্তব্য (0) বা মন্তব্য (০))
-            if (el.children.length <= 1 && /^মন্তব্যs*([0-9০-৯]+)$/.test(txt)) {
+            if (el.children.length > 2) return;
+            const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            if ((txt.startsWith('মন্তব্য') || txt.includes('💬 মন্তব্য') || txt.startsWith('পছন্দ') || txt.includes('❤️ পছন্দ')) && txt.length < 25) {
                 const row = el.parentElement;
                 if (!row || row.dataset.sutarmoraShareInjected === '1') return;
                 row.dataset.sutarmoraShareInjected = '1';
 
                 const shareBtn = document.createElement('button');
                 shareBtn.type = 'button';
-                shareBtn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:#ecfdf5;color:#065f46;border:1px solid #6ee7b7;border-radius:9999px;padding:3px 10px;font-size:11px;font-weight:800;cursor:pointer;margin-left:8px;';
+                shareBtn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:#ecfdf5;color:#065f46;border:1.5px solid #10b981;border-radius:9999px;padding:3px 11px;font-size:11px;font-weight:800;cursor:pointer;margin-left:10px;box-shadow:0 1px 3px rgba(0,0,0,0.1);';
                 shareBtn.innerHTML = '📤 শেয়ার করুন';
                 shareBtn.onclick = function(e) {
                     e.stopPropagation();
@@ -4799,8 +4817,12 @@
         });
     }
 
-    setInterval(injectDirectShareButtons, 500);
-    injectDirectShareButtons();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', ensureShareButtons);
+    } else {
+        ensureShareButtons();
+    }
+    setInterval(ensureShareButtons, 600);
 })();
 </script>
 <!-- IMO-MESSENGER-CALL-SYSTEM-END -->
