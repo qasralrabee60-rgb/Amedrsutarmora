@@ -4020,6 +4020,7 @@
                             <i class="fa-${isLiked ? 'solid' : 'regular'} fa-heart"></i> <span>পছন্দ (${likes.length})</span>
                         </button>
                         <span><i class="fa-regular fa-comment mr-1"></i> মন্তব্য (${comments.length})</span>
+                        <button onclick="window.directShareSutarmoraContent && window.directShareSutarmoraContent(this.closest('article') ? this.closest('article').innerText : '')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"><i class="fa-solid fa-share-nodes"></i> <span>শেয়ার করুন</span></button>
                     </div>
                     ${comments.length > 0 ? `<div class="space-y-1.5 bg-stone-50 p-2.5 rounded-2xl">${comments.map(c => `<div class="text-xs"><span class="font-extrabold text-village-900">${escapeHtml(c.authorName)}:</span> <span class="text-gray-700">${escapeHtml(c.text)}</span></div>`).join('')}</div>` : ''}
                     <div class="flex items-center gap-2">
@@ -4848,31 +4849,7 @@
             document.body.appendChild(fab);
         }
 
-        // প্রতিটি পোস্টের নিচে থাকা "পছন্দ" বা "মন্তব্য" বাটনের পাশে শেয়ার বাটন বসানো
-        const allNodes = document.querySelectorAll('button');
-        allNodes.forEach(el => {
-            const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-            if ((txt.startsWith('মন্তব্য') || txt.includes('💬 মন্তব্য')) && txt.length < 25) {
-                const row = el.parentElement;
-                if (!row || row.dataset.sutarmoraShareInjected === '1') return;
-                // শুধু পোস্ট কার্ডের ভেতরে হলেই শেয়ার বাটন বসবে
-                const postCard = row.closest('article, .post-card') || (row.closest('div[class*="rounded"]') && row.closest('div[class*="rounded"]').querySelector('img, p') ? row.closest('div[class*="rounded"]') : null);
-                if (!postCard) return;
-                row.dataset.sutarmoraShareInjected = '1';
-
-                const shareBtn = document.createElement('button');
-                shareBtn.type = 'button';
-                shareBtn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:#ecfdf5;color:#065f46;border:1.5px solid #10b981;border-radius:9999px;padding:3px 11px;font-size:11px;font-weight:800;cursor:pointer;margin-left:10px;box-shadow:0 1px 3px rgba(0,0,0,0.1);';
-                shareBtn.innerHTML = '📤 শেয়ার করুন';
-                shareBtn.onclick = function(e) {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    const card = row.closest('div[class*="rounded"], article, .post-card') || row.parentElement;
-                    window.directShareSutarmoraContent(card ? card.innerText : '');
-                };
-                row.appendChild(shareBtn);
-            }
-        });
+        // পোস্টের শেয়ার বাটন এখন কার্ডের ভেতরেই আছে (renderPostsFeed), আলাদা করে বসানোর দরকার নেই।
     }
 
     if (document.readyState === 'loading') {
