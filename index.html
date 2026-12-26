@@ -4849,13 +4849,15 @@
         }
 
         // প্রতিটি পোস্টের নিচে থাকা "পছন্দ" বা "মন্তব্য" বাটনের পাশে শেয়ার বাটন বসানো
-        const allNodes = document.querySelectorAll('button, span, a, div');
+        const allNodes = document.querySelectorAll('button');
         allNodes.forEach(el => {
-            if (el.children.length > 2) return;
             const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-            if ((txt.startsWith('মন্তব্য') || txt.includes('💬 মন্তব্য') || txt.startsWith('পছন্দ') || txt.includes('❤️ পছন্দ')) && txt.length < 25) {
+            if ((txt.startsWith('মন্তব্য') || txt.includes('💬 মন্তব্য')) && txt.length < 25) {
                 const row = el.parentElement;
                 if (!row || row.dataset.sutarmoraShareInjected === '1') return;
+                // শুধু পোস্ট কার্ডের ভেতরে হলেই শেয়ার বাটন বসবে
+                const postCard = row.closest('article, .post-card') || (row.closest('div[class*="rounded"]') && row.closest('div[class*="rounded"]').querySelector('img, p') ? row.closest('div[class*="rounded"]') : null);
+                if (!postCard) return;
                 row.dataset.sutarmoraShareInjected = '1';
 
                 const shareBtn = document.createElement('button');
