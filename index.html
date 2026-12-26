@@ -4836,19 +4836,6 @@
 
     // ৩. প্রতিটি পোস্টের নিচে এবং স্ক্রিনের নিচে ফ্লোটিং শেয়ার বাটন যুক্ত করা
     function ensureShareButtons() {
-        // ফ্লোটিং গ্লোবাল শেয়ার বাটন (সবসময় দৃশ্যমান থাকবে)
-        if (!document.getElementById('sutarmora-floating-share-btn') && document.body) {
-            const fab = document.createElement('button');
-            fab.id = 'sutarmora-floating-share-btn';
-            fab.type = 'button';
-            fab.innerHTML = '📤 শেয়ার করুন';
-            fab.style.cssText = 'position:fixed;bottom:18px;right:16px;z-index:2147483000;background:linear-gradient(135deg,#15803d,#065f46);color:#ffffff;border:2px solid #fbbf24;border-radius:9999px;padding:10px 16px;font-size:13px;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,0.3);cursor:pointer;display:flex;align-items:center;gap:6px;';
-            fab.onclick = function() {
-                window.directShareSutarmoraContent('আমাদের সুতারমুড়া — গ্রাম ও প্রবাসীদের নিরাপদ ডিজিটাল মিলনমেলা');
-            };
-            document.body.appendChild(fab);
-        }
-
         // পোস্টের শেয়ার বাটন এখন কার্ডের ভেতরেই আছে (renderPostsFeed), আলাদা করে বসানোর দরকার নেই।
     }
 
